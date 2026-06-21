@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Werewolf, Who Is It? — Online</title>
+<style>
+  :root{
+    --bg1:#1a0b2e; --bg2:#2d1b4e; --accent:#ff3d7f; --accent2:#7b2ff7;
+    --gold:#ffd23f; --good:#2dd4a7; --bad:#ff4d6d; --ink:#fff; --muted:#c9b8e8;
+    --card:#231640; --line:rgba(255,255,255,.12);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; min-height:100%;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
+    background:radial-gradient(120% 120% at 50% 0%, var(--bg2), var(--bg1));
+    color:var(--ink); min-height:100vh; padding:20px;
+  }
+  .app{max-width:560px; margin:0 auto;}
+  .screen{animation:pop .3s ease;}
+  @keyframes pop{from{opacity:0; transform:translateY(12px);} to{opacity:1; transform:none;}}
+  .hidden{display:none!important;}
+
+  h1{font-size:34px; line-height:1.05; margin:0; font-weight:900; letter-spacing:-.5px;}
+  .sub{color:var(--muted); margin:8px 0 0; font-size:15px; line-height:1.5;}
+  .brand{text-align:center; margin-top:18px;}
+  .logo-emoji{font-size:60px; filter:drop-shadow(0 6px 18px rgba(123,47,247,.6));}
+
+  .btn{border:0; border-radius:18px; padding:17px 20px; font-size:18px; font-weight:800; color:#fff;
+    background:linear-gradient(135deg,var(--accent),var(--accent2)); box-shadow:0 10px 24px rgba(255,61,127,.35);
+    cursor:pointer; width:100%; transition:transform .08s ease; margin-top:12px;}
+  .btn:active{transform:scale(.97);}
+  .btn:disabled{opacity:.45; box-shadow:none; cursor:not-allowed;}
+  .btn.secondary{background:#2c1d4d; box-shadow:none; border:1px solid var(--line);}
+  .btn.gold{background:linear-gradient(135deg,#ffe27a,var(--gold)); color:#3a2a00; box-shadow:0 10px 24px rgba(255,210,63,.35);}
+  .btn.ghost{background:transparent; box-shadow:none; border:1px solid var(--line); color:var(--muted); font-size:15px; padding:12px;}
+  .btn.sm{font-size:14px; padding:10px 16px; border-radius:14px; margin-top:0; width:auto;}
+
+  .panel{background:var(--card); border:1px solid var(--line); border-radius:22px; padding:20px; margin-top:16px;}
+  .label{font-size:13px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); font-weight:700;}
+  .field{width:100%; background:#1a1030; border:1px solid var(--line); border-radius:14px; padding:15px; color:#fff; font-size:17px; font-weight:600; margin-top:10px;}
+  .field:focus{outline:2px solid var(--accent2);}
+  .code-field{text-transform:uppercase; letter-spacing:6px; text-align:center; font-size:26px; font-weight:900;}
+
+  .roomcode{font-size:46px; font-weight:900; letter-spacing:8px; text-align:center; color:var(--gold); margin:6px 0;}
+  .roster{display:flex; flex-direction:column; gap:8px; margin-top:6px;}
+  .pl{display:flex; align-items:center; gap:12px; background:#1f1440; border:1px solid var(--line); border-radius:14px; padding:12px 14px; font-weight:700;}
+  .avatar{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:17px;color:#1a0b2e;flex-shrink:0;}
+  .tag{margin-left:auto; font-size:12px; color:var(--muted); font-weight:700;}
+  .tag.host{color:var(--gold);} .tag.ready{color:var(--good);}
+
+  .big-center{display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:6px; min-height:40vh;}
+  .topic-card{background:linear-gradient(160deg,#3a2566,#1d1138); border:1px solid var(--line); border-radius:26px; padding:34px 24px; text-align:center; width:100%; box-shadow:0 18px 40px rgba(0,0,0,.4);}
+  .topic-word{font-size:48px; font-weight:900; color:var(--gold); line-height:1.1; margin:12px 0; word-break:break-word;}
+  .role-tag{font-size:13px; letter-spacing:2px; text-transform:uppercase; font-weight:800; color:var(--muted);}
+  .hint{color:var(--muted); font-size:14px; margin-top:8px; line-height:1.5;}
+
+  .timer{font-size:72px; font-weight:900; text-align:center; font-variant-numeric:tabular-nums; letter-spacing:-2px; margin:4px 0;}
+  .timer.low{color:var(--bad);}
+  .order-list{display:flex; flex-direction:column; gap:8px; margin-top:6px;}
+  .order-pill{background:#1f1440; border:1px solid var(--line); border-radius:14px; padding:12px 16px; font-weight:700; display:flex; gap:12px; align-items:center; transition:border-color .2s;}
+  .order-num{width:26px;height:26px;border-radius:50%;background:var(--accent2);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;flex-shrink:0;transition:background .2s;}
+  .order-pill.me{border-color:var(--gold);}
+  .order-pill.active{border-color:var(--accent); background:#2a1850;}
+  .order-pill.active .order-num{background:var(--accent);}
+
+  .vote-btn{display:flex; align-items:center; gap:12px; width:100%; text-align:left; background:#221540; border:2px solid var(--line); border-radius:16px; padding:14px; margin-top:10px; color:#fff; font-size:17px; font-weight:700;}
+  .vote-btn.sel{border-color:var(--accent); background:#3a1840;}
+  .vote-btn:disabled{opacity:.5;}
+  .vcount{margin-left:auto; font-size:13px; color:var(--muted);}
+
+  .result-emoji{font-size:78px; text-align:center;}
+  .result-title{font-size:36px; font-weight:900; text-align:center; line-height:1.05; margin:6px 0;}
+  .result-good{color:var(--good);} .result-bad{color:var(--bad);} .result-gold{color:var(--gold);}
+  .reveal-line{text-align:center; color:var(--muted); font-size:16px; margin-top:6px;}
+  .reveal-line b{color:#fff;}
+  .tally{display:flex;flex-direction:column;gap:6px;margin-top:10px;}
+  .tally-row{display:flex;gap:10px;align-items:center;font-size:14px;}
+  .bar{height:10px;border-radius:6px;background:var(--accent2);}
+
+  .diff-toggle{display:flex; gap:8px; margin-top:12px;}
+  .chip{flex:1; text-align:center; padding:11px; border-radius:12px; border:1px solid var(--line); background:#1f1440; font-weight:700; font-size:14px; color:var(--muted); cursor:pointer;}
+  .chip.on{background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; border-color:transparent;}
+  .status{text-align:center; color:var(--muted); font-size:15px; margin-top:16px; min-height:22px;}
+  .err{color:#ff9bbd;}
+  .copybtn{background:#2c1d4d;border:1px solid var(--line);color:#fff;border-radius:12px;padding:8px 14px;font-weight:700;font-size:13px;cursor:pointer;}
+  .waiting-dots:after{content:'';animation:dots 1.4s steps(4,end) infinite;}
+  @keyframes dots{0%{content:'';}25%{content:'.';}50%{content:'..';}75%{content:'...';}}
+
+  .kw-log{display:flex;flex-direction:column;gap:6px;margin-top:10px;}
+  .kw-round-hdr{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:700;margin-top:8px;padding-bottom:4px;border-bottom:1px solid var(--line);}
+  .kw-round-hdr:first-child{margin-top:0;}
+  .kw-row{display:flex;gap:10px;align-items:center;background:#1f1440;border:1px solid var(--line);border-radius:12px;padding:10px 14px;}
+  .speaker-display{font-size:26px;font-weight:900;text-align:center;padding:6px 0 2px;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HOME -->
+  <section id="home" class="screen">
+    <div class="brand">
+      <div class="logo-emoji">🐺</div>
+      <h1>Werewolf,<br>Who Is It?</h1>
+      <p class="sub">Everyone on their own device.<br>One secret werewolf got a different topic. 🔍</p>
+    </div>
+    <div class="panel">
+      <div class="label">Your name</div>
+      <input id="nameInput" class="field" maxlength="14" placeholder="e.g. Tatsu" autocomplete="off">
+    </div>
+    <button class="btn gold" onclick="createRoom()">🎲 Create a room</button>
+    <div class="panel">
+      <div class="label">Or join a friend's room</div>
+      <input id="codeInput" class="field code-field" maxlength="4" placeholder="CODE" autocomplete="off" oninput="this.value=this.value.toUpperCase()">
+      <button class="btn secondary" onclick="joinRoom()">Join room →</button>
+    </div>
+    <div class="status err" id="homeErr"></div>
+    <button class="btn ghost" onclick="show('rules')">How to play</button>
+  </section>
+
+  <!-- RULES -->
+  <section id="rules" class="screen hidden">
+    <h1>How to play 📜</h1>
+    <div class="panel">
+      <p class="sub" style="margin-top:0"><b>1.</b> One person creates a room and shares the 4-letter code. Everyone joins from their own device (3–10 players).</p>
+      <p class="sub"><b>2.</b> Each player privately sees a topic. Everyone gets the same one — except the secret <b>werewolf</b>, who gets a similar but different topic.</p>
+      <p class="sub"><b>3.</b> 3 rounds: each player has 30 seconds to type one keyword hinting at their topic. Everyone can see all keywords live.</p>
+      <p class="sub"><b>4.</b> After 3 rounds, everyone votes for who they think the wolf is. Most votes = sent out.</p>
+      <p class="sub"><b>5. Win:</b> citizens win if the wolf is voted out; the wolf wins if not (tie = wolf survives).</p>
+      <p class="sub"><b>6. 逆転 Reversal:</b> caught wolf gets one guess at the citizens' topic. Right → wolf steals the win!</p>
+    </div>
+    <button class="btn" onclick="show('home')">Back</button>
+  </section>
+
+  <!-- LOBBY -->
+  <section id="lobby" class="screen hidden">
+    <h1>Lobby</h1>
+    <div class="panel">
+      <div class="label">Room code — share this</div>
+      <div class="roomcode" id="lobbyCode">----</div>
+      <div style="text-align:center; display:flex; gap:8px; justify-content:center; flex-wrap:wrap">
+        <button class="copybtn" onclick="copyCode(this)">📋 Copy code</button>
+        <button class="copybtn" onclick="copyLink(this)">🔗 Copy invite link</button>
+      </div>
+      <p class="hint" id="linkHint" style="text-align:center"></p>
+    </div>
+    <div class="panel">
+      <div class="label" id="rosterLabel">Players</div>
+      <div class="roster" id="rosterList"></div>
+    </div>
+    <div class="panel hostOnly">
+      <div class="label">Difficulty of topic pairs</div>
+      <div class="diff-toggle" id="diffToggle">
+        <div class="chip on" data-d="easy" onclick="toggleDiff(this)">Easy</div>
+        <div class="chip on" data-d="medium" onclick="toggleDiff(this)">Medium</div>
+        <div class="chip on" data-d="hard" onclick="toggleDiff(this)">Hard</div>
+      </div>
+    </div>
+    <button class="btn gold hostOnly" id="startBtn" onclick="hostStart()">Deal topics & start 🎲</button>
+    <p class="status clientOnly waiting-dots">Waiting for the host to start</p>
+    <p class="status err" id="lobbyErr"></p>
+  </section>
+
+  <!-- ROLE REVEAL -->
+  <section id="role" class="screen hidden">
+    <div class="big-center">
+      <p class="role-tag">Your secret topic</p>
+      <div class="topic-card">
+        <p class="role-tag" id="roleName">You</p>
+        <div class="topic-word" id="roleWord">—</div>
+        <p class="hint">Keep it secret! When it's your turn you'll type one keyword that hints at your topic — without saying the exact word.</p>
+      </div>
+    </div>
+    <button class="btn gold hostOnly" onclick="hostGoDiscuss()">Everyone's seen it → start round 1 🎲</button>
+    <p class="status clientOnly waiting-dots">Waiting for host to start</p>
+  </section>
+
+  <!-- DISCUSS (3 rounds of 30s each) -->
+  <section id="discuss" class="screen hidden">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+      <h1>Round <span id="roundNum">1</span> / 3</h1>
+      <button class="btn sm ghost hostOnly" onclick="hostSkipSpeaker()">Skip →</button>
+    </div>
+
+    <!-- current speaker + timer -->
+    <div class="panel" style="text-align:center;">
+      <div class="label" id="speakerLabel">Now speaking</div>
+      <div class="speaker-display" id="currentSpeaker">—</div>
+      <div class="timer" id="timer">0:30</div>
+    </div>
+
+    <!-- keyword input — only visible when it's your turn -->
+    <div class="panel" id="myTurnPanel" style="display:none;">
+      <div class="label">🎤 Your turn — type your keyword</div>
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <input id="kwInput" class="field" placeholder="e.g. fluffy" style="margin-top:0;flex:1;" maxlength="30"
+               onkeydown="if(event.key==='Enter')submitKeyword()">
+        <button class="btn" onclick="submitKeyword()" style="width:auto;margin-top:0;padding:15px 18px;">Send</button>
+      </div>
+    </div>
+
+    <!-- keyword log -->
+    <div class="panel">
+      <div class="label">Keywords said so far</div>
+      <div class="kw-log" id="kwLog"></div>
+    </div>
+
+    <!-- speaking order -->
+    <div class="panel">
+      <div class="label">Speaking order</div>
+      <div class="order-list" id="orderList"></div>
+    </div>
+  </section>
+
+  <!-- VOTE -->
+  <section id="vote" class="screen hidden">
+    <h1>Who's the wolf? 🐺</h1>
+    <p class="sub">Vote on your own screen. You can't vote for yourself.</p>
+    <div class="panel">
+      <div class="label">Keywords recap</div>
+      <div class="kw-log" id="voteKwLog"></div>
+    </div>
+    <div id="voteList"></div>
+    <p class="status" id="voteStatus"></p>
+    <button class="btn gold hostOnly" id="revealBtn" onclick="hostReveal()">Reveal result</button>
+  </section>
+
+  <!-- GUESS (wolf only sees input) -->
+  <section id="guess" class="screen hidden">
+    <div class="big-center" style="min-height:24vh">
+      <div class="logo-emoji">🐺💥</div>
+      <p class="result-title result-gold">Reversal Chance!</p>
+      <p class="hint" id="guessWho">The werewolf was caught…</p>
+    </div>
+    <div class="panel wolfOnly">
+      <div class="label">You're the wolf — guess the citizens' topic</div>
+      <input id="guessInput" class="field" placeholder="Your guess…" autocomplete="off">
+      <button class="btn gold" onclick="submitGuess()">Submit guess</button>
+      <button class="btn ghost" onclick="submitGuess(true)">Give up</button>
+    </div>
+    <p class="status notWolf waiting-dots">The werewolf is guessing</p>
+  </section>
+
+  <!-- RESULT -->
+  <section id="result" class="screen hidden">
+    <div class="big-center" style="min-height:22vh">
+      <div class="result-emoji" id="resEmoji">🎉</div>
+      <div class="result-title" id="resTitle">Citizens win!</div>
+    </div>
+    <div class="panel">
+      <p class="reveal-line">The werewolf was <b id="resWolf">—</b></p>
+      <p class="reveal-line">Citizens' topic: <b id="resCit">—</b></p>
+      <p class="reveal-line">Werewolf's topic: <b id="resWolfTopic">—</b></p>
+      <p class="reveal-line" id="resExtra"></p>
+      <div class="tally" id="resTally"></div>
+    </div>
+    <button class="btn gold hostOnly" onclick="hostPlayAgain()">🔄 Play again (same crew)</button>
+    <p class="status clientOnly waiting-dots">Waiting for host to restart</p>
+    <button class="btn ghost" onclick="leave()">Leave room</button>
+  </section>
+
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+/* ================= TOPIC PAIR BANK ================= */
+const PAIRS = {
+  easy:[["Fart","Burp"],["Nap","Sleep"],["Baby","Toddler"],["Grandma","Grandpa"],["Lazy","Tired"],["Couch","Bed"],["Sneeze","Cough"],["Beard","Mustache"],["Diet","Exercise"],["Hiccup","Yawn"],["Drunk","Tipsy"],["Snack","Dessert"],["Kiss","Hug"],["Sweat","Drool"],["Bald","Buzz Cut"],["Nightmare","Bad Dream"],["Tantrum","Whining"],["Selfie","Mirror"]],
+  medium:[["Hangover","Food Coma"],["Ex","Situationship"],["Side-Eye","Stink Eye"],["Spam Email","Telemarketer"],["Bad Breath","Body Odor"],["Ugly Cry","Sobbing"],["Dad Joke","Pun"],["Ghost","Block"],["Gossip","Rumor"],["Hype Man","Wingman"],["Zoom Call","Teams Meeting"],["Hot Dog","Sausage"],["Dentist","Doctor"],["Venting","Therapy"],["FOMO","Jealousy"],["Netflix Binge","YouTube Spiral"],["Karen","Boomer"],["Cringe","Secondhand Embarrassment"]],
+  hard:[["Smirk","Grin"],["Giggle","Chuckle"],["Nosy","Curious"],["Humble Brag","Show-Off"],["Overthink","Spiral"],["Sulk","Pout"],["Snoop","Spy"],["Clingy","Attached"],["Passive Aggressive","Sarcastic"],["Mansplain","Condescend"],["Awkward Silence","Dead Air"],["Meltdown","Breakdown"],["Procrastinate","Delay"],["Daydream","Zone Out"],["Nagging","Pestering"],["Catfish","Impersonator"],["Prank","Practical Joke"],["Binge","Splurge"]]
+};
+const COLORS=["#ffd23f","#2dd4a7","#ff3d7f","#7b2ff7","#4dd0ff","#ff8a3d","#a8ff60","#ff6dc8","#6dffd0","#c084fc"];
+
+/* ================= STATE ================= */
+const socket=io();
+let isHost=false, myId=null, myName="", roomCode=null;
+let roster=[];
+let diffs=["easy","medium","hard"];
+let game={
+  citTopic:"", wolfTopic:"", wolfId:null, order:[], votes:{}, endTime:0,
+  speakerIdx:0, round:1, keywords:[],
+  _tally:{}, _outId:null, _tie:false
+};
+let myTopic="", iAmWolf=false;
+let tickInt=null;
+let gameStarted=false;
+
+/* ================= SOCKET EVENTS ================= */
+socket.on('connect',()=>{ myId=socket.id; });
+socket.on('room_error',(msg)=>{ homeErr(msg); isHost=false; });
+socket.on('room_ok',()=>{
+  myId=socket.id;
+  if(isHost){
+    roster=[{id:myId,name:myName}];
+    document.getElementById('lobbyCode').textContent=roomCode;
+    renderRoster(); show('lobby'); homeErr('');
+  }
+});
+socket.on('client_msg',({from,data})=>{ if(isHost) hostHandle(from,data); });
+socket.on('host_msg',(data)=>{ if(!isHost) clientHandle(data); });
+
+/* ================= NAV ================= */
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+  window.scrollTo(0,0);
+  applyRoleVisibility();
+}
+function applyRoleVisibility(){
+  document.querySelectorAll('.hostOnly').forEach(e=>e.classList.toggle('hidden',!isHost));
+  document.querySelectorAll('.clientOnly').forEach(e=>e.classList.toggle('hidden',isHost));
+  document.querySelectorAll('.wolfOnly').forEach(e=>e.classList.toggle('hidden',!iAmWolf));
+  document.querySelectorAll('.notWolf').forEach(e=>e.classList.toggle('hidden',iAmWolf));
+}
+
+/* ================= HELPERS ================= */
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function rndCode(){const c="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<4;i++)s+=c[Math.floor(Math.random()*c.length)];return s;}
+function colorFor(i){return COLORS[(i<0?0:i)%COLORS.length];}
+function nameById(id){const p=roster.find(x=>x.id===id);return p?p.name:"?";}
+function getName(){return (document.getElementById('nameInput').value||'').trim();}
+function idxOf(id){return roster.findIndex(p=>p.id===id);}
+
+/* ================= CREATE ROOM (HOST) ================= */
+function createRoom(){
+  const nm=getName();
+  if(!nm){homeErr("Enter your name first.");return;}
+  myName=nm; isHost=true;
+  roomCode=rndCode();
+  homeErr("Creating room…");
+  socket.emit('create_room',{code:roomCode,name:myName});
+}
+
+/* ================= JOIN ROOM (CLIENT) ================= */
+function joinRoom(){
+  const nm=getName();
+  const code=(document.getElementById('codeInput').value||'').trim().toUpperCase();
+  if(!nm){homeErr("Enter your name first.");return;}
+  if(code.length!==4){homeErr("Enter the 4-letter room code.");return;}
+  myName=nm; isHost=false; roomCode=code;
+  homeErr("Connecting…");
+  socket.emit('join_room',{code,name:myName});
+  setTimeout(()=>{
+    if(!gameStarted && !document.getElementById('home').classList.contains('hidden'))
+      homeErr("No response from room "+code+". Check the code.");
+  },8000);
+}
+
+/* ================= HOST: message handling ================= */
+function hostHandle(from,d){
+  if(d.t==='join'){
+    if(roster.length>=10){ socket.emit('to_client',{targetId:from,data:{t:'full'}}); return; }
+    if(!roster.find(x=>x.id===from)) roster.push({id:from,name:(d.name||'Player').slice(0,14)});
+    renderRoster();
+    broadcast({t:'roster',roster,code:roomCode});
+    socket.emit('to_client',{targetId:from,data:{t:'roster',roster,code:roomCode}});
+  } else if(d.t==='keyword'){
+    if(game.order[game.speakerIdx]===from){
+      const sender=roster.find(p=>p.id===from);
+      if(sender){ addKeyword(from, sender.name, d.keyword, game.round); advanceSpeaker(); }
+    }
+  } else if(d.t==='vote'){
+    game.votes[from]=d.target;
+    updateVoteStatusHost();
+    broadcast({t:'voteCount',count:Object.keys(game.votes).length,total:roster.length});
+  } else if(d.t==='guess'){
+    resolveGuess(d.text,d.giveup);
+  } else if(d.t==='disconnect'){
+    roster=roster.filter(x=>x.id!==from);
+    renderRoster();
+    broadcast({t:'roster',roster,code:roomCode});
+  }
+}
+function broadcast(msg){ socket.emit('broadcast',{data:msg}); }
+
+/* ================= CLIENT: message handling ================= */
+function clientHandle(d){
+  if(d.t==='roster'){
+    roster=d.roster;
+    if(d.code){ document.getElementById('lobbyCode').textContent=d.code; }
+    renderRoster();
+    if(!gameStarted) show2('lobby');
+  }
+  else if(d.t==='full'){ homeErr("That room is full (10 max)."); }
+  else if(d.t==='role'){ applyRole(d); }
+  else if(d.t==='phase'){ applyPhase(d); }
+  else if(d.t==='speaker'){ applySpeaker(d); startTick(); }
+  else if(d.t==='keyword_update'){ game.keywords=d.keywords; renderKwLog('kwLog'); }
+  else if(d.t==='voteCount'){ setVoteStatus(d.count,d.total); }
+  else if(d.t==='result'){ renderResult(d); }
+  else if(d.t==='host_disconnected'){ homeErr("Host disconnected."); location.reload(); }
+}
+function show2(id){
+  if(document.querySelectorAll('.screen:not(.hidden)')[0]?.id==='home') show(id);
+}
+
+/* ================= ROSTER UI ================= */
+function renderRoster(){
+  const list=document.getElementById('rosterList'); if(!list) return;
+  list.innerHTML='';
+  roster.forEach((p,i)=>{
+    const row=document.createElement('div'); row.className='pl';
+    const isYou=p.id===myId;
+    const rightTag=i===0
+      ? '<span class="tag host">HOST</span>'
+      : (isYou?'<span class="tag ready">YOU</span>':'');
+    row.innerHTML=`<span class="avatar" style="background:${colorFor(i)}">${escapeHtml((p.name[0]||'?').toUpperCase())}</span>${escapeHtml(p.name)}${rightTag}`;
+    list.appendChild(row);
+  });
+  document.getElementById('rosterLabel').textContent=`Players (${roster.length})`;
+  const sb=document.getElementById('startBtn');
+  if(sb) sb.disabled=roster.length<3;
+}
+
+/* ================= HOST: deal roles ================= */
+function hostStart(){
+  if(roster.length<3){lobbyErr("Need at least 3 players.");return;}
+  let pool=[]; diffs.forEach(d=>pool=pool.concat(PAIRS[d]));
+  const pair=pool[Math.floor(Math.random()*pool.length)];
+  if(Math.random()<0.5){game.citTopic=pair[0];game.wolfTopic=pair[1];}
+  else{game.citTopic=pair[1];game.wolfTopic=pair[0];}
+  game.wolfId=roster[Math.floor(Math.random()*roster.length)].id;
+  game.order=[...roster.map(r=>r.id)].sort(()=>Math.random()-0.5);
+  game.votes={}; game.keywords=[];
+  gameStarted=true;
+  roster.forEach(p=>{
+    const wolf=p.id===game.wolfId;
+    const msg={t:'role',topic:wolf?game.wolfTopic:game.citTopic,isWolf:wolf,order:game.order,roster};
+    if(p.id===myId) applyRole(msg);
+    else socket.emit('to_client',{targetId:p.id,data:msg});
+  });
+}
+function applyRole(d){
+  roster=d.roster; myTopic=d.topic; iAmWolf=d.isWolf; game.order=d.order; gameStarted=true;
+  document.getElementById('roleName').textContent=myName;
+  document.getElementById('roleWord').textContent=myTopic;
+  show('role');
+}
+
+/* ================= HOST: phase transitions ================= */
+function hostGoDiscuss(){
+  game.speakerIdx=0; game.round=1; game.keywords=[];
+  const m={t:'phase',p:'discuss',order:game.order,roster};
+  broadcast(m); applyPhase(m);
+  startSpeakerTurn();
+}
+function hostGoVote(){
+  game.votes={};
+  const m={t:'phase',p:'vote',roster,keywords:game.keywords};
+  broadcast(m); applyPhase(m);
+}
+function applyPhase(d){
+  if(d.roster) roster=d.roster;
+  if(d.p==='discuss'){
+    if(d.order) game.order=d.order;
+    game.keywords=[]; game.speakerIdx=0; game.round=1;
+    document.getElementById('roundNum').textContent='1';
+    renderKwLog('kwLog'); renderOrder(); paintTimer(); show('discuss');
+  }
+  else if(d.p==='vote'){
+    if(d.keywords) game.keywords=d.keywords;
+    buildVote(); renderKwLog('voteKwLog'); show('vote');
+  }
+  else if(d.p==='guess'){
+    game.wolfId=d.wolfId;
+    document.getElementById('guessWho').textContent=
+      nameById(d.outId)+' was voted out — the wolf gets one shot…';
+    const gi=document.getElementById('guessInput'); if(gi) gi.value='';
+    show('guess'); if(iAmWolf&&gi) setTimeout(()=>gi.focus(),250);
+  }
+}
+
+/* ================= DISCUSS: speaker rotation ================= */
+function startSpeakerTurn(){
+  game.endTime=Date.now()+30000;
+  const msg={t:'speaker',speakerIdx:game.speakerIdx,round:game.round,endTime:game.endTime,keywords:game.keywords};
+  broadcast(msg);
+  applySpeaker(msg);
+  startTick();
+}
+function advanceSpeaker(){
+  clearInterval(tickInt);
+  game.speakerIdx++;
+  if(game.speakerIdx>=game.order.length){
+    game.speakerIdx=0; game.round++;
+    if(game.round>3){ hostGoVote(); return; }
+  }
+  startSpeakerTurn();
+}
+function hostSkipSpeaker(){ if(isHost) advanceSpeaker(); }
+function applySpeaker(d){
+  game.speakerIdx=d.speakerIdx; game.round=d.round; game.endTime=d.endTime;
+  if(d.keywords) game.keywords=d.keywords;
+  document.getElementById('roundNum').textContent=d.round;
+  const speakerId=game.order[d.speakerIdx];
+  const isMe=speakerId===myId;
+  document.getElementById('speakerLabel').textContent=isMe?'Your turn!':'Now speaking';
+  document.getElementById('currentSpeaker').textContent=isMe?'🎤 YOU':nameById(speakerId);
+  const panel=document.getElementById('myTurnPanel');
+  panel.style.display=isMe?'block':'none';
+  if(isMe){
+    const inp=document.getElementById('kwInput');
+    if(inp){ inp.value=''; inp.disabled=false; setTimeout(()=>inp.focus(),200); }
+  }
+  renderKwLog('kwLog'); renderOrder();
+}
+function renderOrder(){
+  const ol=document.getElementById('orderList'); if(!ol) return;
+  ol.innerHTML='';
+  game.order.forEach((pid,i)=>{
+    const active=i===game.speakerIdx;
+    const isMe=pid===myId;
+    const rightTag=active
+      ? '<span class="tag" style="margin-left:auto;color:var(--accent)">SPEAKING</span>'
+      : (isMe?'<span class="tag ready" style="margin-left:auto">YOU</span>':'');
+    const row=document.createElement('div');
+    row.className='order-pill'+(isMe?' me':'')+(active?' active':'');
+    row.innerHTML=`<span class="order-num">${i+1}</span>${escapeHtml(nameById(pid))}${rightTag}`;
+    ol.appendChild(row);
+  });
+}
+
+/* ================= KEYWORD LOG ================= */
+function addKeyword(id, name, keyword, round){
+  game.keywords.push({id,name,keyword,round});
+  broadcast({t:'keyword_update',keywords:game.keywords});
+  renderKwLog('kwLog');
+}
+function renderKwLog(elId){
+  const log=document.getElementById(elId); if(!log) return;
+  log.innerHTML='';
+  if(!game.keywords.length){
+    log.innerHTML='<span style="color:var(--muted);font-size:14px;">None yet…</span>';
+    return;
+  }
+  let lastRound=0;
+  game.keywords.forEach(kw=>{
+    if(kw.round!==lastRound){
+      lastRound=kw.round;
+      const rh=document.createElement('div'); rh.className='kw-round-hdr';
+      rh.textContent='Round '+kw.round; log.appendChild(rh);
+    }
+    const color=colorFor(idxOf(kw.id));
+    const row=document.createElement('div'); row.className='kw-row';
+    row.innerHTML=`<span class="avatar" style="background:${color};width:30px;height:30px;font-size:13px;flex-shrink:0;">${escapeHtml((kw.name[0]||'?').toUpperCase())}</span><span style="font-weight:700;">${escapeHtml(kw.name)}</span><span style="color:var(--gold);font-weight:800;margin-left:auto;padding-left:8px;">${escapeHtml(kw.keyword)}</span>`;
+    log.appendChild(row);
+  });
+}
+
+/* ================= KEYWORD SUBMIT ================= */
+function submitKeyword(){
+  const inp=document.getElementById('kwInput');
+  const kw=(inp.value||'').trim();
+  if(!kw) return;
+  inp.value=''; inp.disabled=true;
+  if(isHost){
+    if(game.order[game.speakerIdx]===myId){
+      addKeyword(myId, myName, kw, game.round);
+      advanceSpeaker();
+    }
+  } else {
+    socket.emit('to_host',{data:{t:'keyword',keyword:kw}});
+  }
+}
+
+/* ================= TIMER ================= */
+function startTick(){ clearInterval(tickInt); paintTimer(); tickInt=setInterval(paintTimer,250); }
+function paintTimer(){
+  const t=document.getElementById('timer'); if(!t) return;
+  const left=game.endTime?Math.max(0,Math.round((game.endTime-Date.now())/1000)):30;
+  t.textContent='0:'+String(left).padStart(2,'0');
+  t.classList.toggle('low',left<=10&&game.endTime>0);
+  if(game.endTime&&left<=0&&isHost){ clearInterval(tickInt); advanceSpeaker(); }
+}
+
+/* ================= VOTE ================= */
+let myVote=null;
+function buildVote(){
+  myVote=null;
+  const vl=document.getElementById('voteList'); vl.innerHTML='';
+  roster.forEach((p,i)=>{
+    const b=document.createElement('button'); b.className='vote-btn';
+    const self=p.id===myId;
+    b.innerHTML=`<span class="avatar" style="background:${colorFor(i)}">${escapeHtml((p.name[0]||'?').toUpperCase())}</span>${escapeHtml(p.name)}${self?'<span class="vcount">(you)</span>':''}`;
+    b.disabled=self;
+    if(!self) b.onclick=()=>castVote(p.id,b);
+    vl.appendChild(b);
+  });
+  document.getElementById('voteStatus').textContent='';
+  updateVoteStatusHost();
+}
+function castVote(targetId,btn){
+  myVote=targetId;
+  document.querySelectorAll('#voteList .vote-btn').forEach(x=>x.classList.remove('sel'));
+  btn.classList.add('sel');
+  if(isHost){
+    game.votes[myId]=targetId; updateVoteStatusHost();
+    broadcast({t:'voteCount',count:Object.keys(game.votes).length,total:roster.length});
+  } else {
+    socket.emit('to_host',{data:{t:'vote',target:targetId}});
+  }
+  document.getElementById('voteStatus').textContent='Vote locked. You can change it until reveal.';
+}
+function setVoteStatus(count,total){
+  const el=document.getElementById('voteStatus');
+  if(el&&!myVote) el.textContent=count+'/'+total+' have voted…';
+}
+function updateVoteStatusHost(){
+  if(!isHost) return;
+  const c=Object.keys(game.votes).length, total=roster.length;
+  const rb=document.getElementById('revealBtn');
+  rb.textContent=c>=total?'Reveal result ✓':'Reveal result ('+c+'/'+total+' voted)';
+}
+
+/* ================= HOST: reveal / tally ================= */
+function hostReveal(){
+  const tally={}; roster.forEach(p=>tally[p.id]=0);
+  Object.values(game.votes).forEach(t=>{ if(tally[t]!==undefined) tally[t]++; });
+  let max=-1, leaders=[];
+  roster.forEach(p=>{ const v=tally[p.id]; if(v>max){max=v;leaders=[p.id];}else if(v===max)leaders.push(p.id); });
+  const tie=leaders.length!==1||max===0;
+  const outId=tie?null:leaders[0];
+  game._tally=tally; game._outId=outId; game._tie=tie;
+  if(outId===game.wolfId){
+    const m={t:'phase',p:'guess',wolfId:game.wolfId,outId,roster};
+    broadcast(m); applyPhase(m);
+  } else {
+    finalize(tie?'wolfSurviveTie':'wolfSurvive');
+  }
+}
+function resolveGuess(text,giveup){
+  if(giveup){ finalize('citizenWin'); return; }
+  if(guessMatches(text,game.citTopic)) finalize('reversal');
+  else finalize('citizenWin');
+}
+function normalize(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');}
+function lev(a,b){
+  const m=a.length,n=b.length,d=Array.from({length:m+1},(_,i)=>[i,...Array(n).fill(0)]);
+  for(let j=0;j<=n;j++)d[0][j]=j;
+  for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+  return d[m][n];
+}
+function guessMatches(g,cit){
+  g=normalize(g); const t=normalize(cit); if(!g) return false;
+  const tol=t.length<=4?1:2;
+  return g===t||lev(g,t)<=tol||(t.includes(g)&&g.length>=4)||g.includes(t);
+}
+function finalize(kind){
+  const payload={t:'result',kind,wolfId:game.wolfId,cit:game.citTopic,wolf:game.wolfTopic,tally:game._tally,outId:game._outId,roster};
+  broadcast(payload); renderResult(payload);
+}
+
+/* ================= WOLF guess submit ================= */
+function submitGuess(giveup){
+  const text=document.getElementById('guessInput').value;
+  if(!giveup&&!text.trim()) return;
+  if(isHost) resolveGuess(text,!!giveup);
+  else socket.emit('to_host',{data:{t:'guess',text,giveup:!!giveup}});
+}
+
+/* ================= RESULT ================= */
+function renderResult(d){
+  roster=d.roster||roster;
+  document.getElementById('resWolf').textContent=nameById(d.wolfId);
+  document.getElementById('resCit').textContent=d.cit;
+  document.getElementById('resWolfTopic').textContent=d.wolf;
+  const emoji=document.getElementById('resEmoji'),title=document.getElementById('resTitle'),extra=document.getElementById('resExtra');
+  title.className='result-title'; extra.textContent='';
+  if(d.kind==='citizenWin'){
+    emoji.textContent='🎉'; title.textContent='Citizens win!'; title.classList.add('result-good');
+    extra.innerHTML='You sniffed out <b>'+escapeHtml(nameById(d.wolfId))+'</b>. 🐺❌';
+  } else if(d.kind==='wolfSurvive'){
+    emoji.textContent='🐺'; title.textContent='Werewolf wins!'; title.classList.add('result-bad');
+    extra.innerHTML='The wolf slipped through — <b>'+escapeHtml(nameById(d.outId))+'</b> was wrongly voted out.';
+  } else if(d.kind==='wolfSurviveTie'){
+    emoji.textContent='🐺'; title.textContent='Werewolf wins!'; title.classList.add('result-bad');
+    extra.textContent='Vote tied — nobody was sent out, so the wolf survives.';
+  } else if(d.kind==='reversal'){
+    emoji.textContent='🔥🐺'; title.textContent='REVERSAL WIN!'; title.classList.add('result-gold');
+    extra.innerHTML='Caught, but guessed <b>"'+escapeHtml(d.cit)+'"</b> right — wolf steals it! 逆転勝利';
+  }
+  const tw=document.getElementById('resTally'); tw.innerHTML='';
+  if(d.tally){
+    const maxv=Math.max(1,...Object.values(d.tally));
+    roster.forEach((p,i)=>{
+      const v=d.tally[p.id]||0;
+      const row=document.createElement('div'); row.className='tally-row';
+      row.innerHTML=`<span style="width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(p.name)}</span><span class="bar" style="width:${(v/maxv)*160}px;background:${colorFor(i)}"></span><span>${v}</span>`;
+      tw.appendChild(row);
+    });
+  }
+  show('result');
+}
+function hostPlayAgain(){
+  gameStarted=false; game.keywords=[]; game.votes={};
+  show('lobby'); renderRoster();
+}
+
+/* ================= MISC ================= */
+function toggleDiff(el){
+  const d=el.dataset.d;
+  if(el.classList.contains('on')){ if(diffs.length>1){el.classList.remove('on');diffs=diffs.filter(x=>x!==d);} }
+  else{ el.classList.add('on'); diffs.push(d); }
+}
+function copyCode(btn){ navigator.clipboard?.writeText(roomCode); flash(btn,'Copied!','📋 Copy code'); }
+function inviteLink(){ return location.origin+location.pathname+'?r='+roomCode; }
+function copyLink(btn){
+  navigator.clipboard?.writeText(inviteLink());
+  document.getElementById('linkHint').textContent='Link copied — friends who open it join this room automatically.';
+  flash(btn,'Copied!','🔗 Copy invite link');
+}
+function flash(btn,on,off){ if(!btn) return; btn.textContent=on; setTimeout(()=>btn.textContent=off,1400); }
+(function(){
+  const m=new URLSearchParams(location.search).get('r');
+  if(m){ document.addEventListener('DOMContentLoaded',()=>{
+    const ci=document.getElementById('codeInput'); if(ci) ci.value=m.toUpperCase().slice(0,4);
+    const ni=document.getElementById('nameInput'); if(ni){ni.placeholder='Enter your name to join';ni.focus();}
+    homeErr('Room '+m.toUpperCase()+' is ready — type your name, then Join room.');
+  });}
+})();
+function homeErr(m){document.getElementById('homeErr').textContent=m;}
+function lobbyErr(m){document.getElementById('lobbyErr').textContent=m;}
+function leave(){ socket.disconnect(); location.reload(); }
+</script>
+</body>
+</html>
